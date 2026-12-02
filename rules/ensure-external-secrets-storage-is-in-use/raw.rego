@@ -1,7 +1,6 @@
 # regal ignore:directory-package-mismatch
 package armo_builtins
 
-import data.kubernetes.api.client
 import rego.v1
 
 # deny workloads that doesn't support external service provider (secretProviderClass)
@@ -15,14 +14,11 @@ deny contains msga if {
 	# get volumes for each resources
 	volumes := object.get(resources, volumes_path, [])
 
-	# continue if secretProviderClass not found in resource
-	# regal ignore:use-object-keys
-    having_secretProviderClass := {i | volumes[i].csi.volumeAttributes.secretProviderClass}    
-    count(having_secretProviderClass) == 0
+	# A configured class must be a nonempty string.
+	not has_external_secret_class(volumes)
 
-	# prepare message data.
 	alert_message := sprintf("%s: %v is not using external secret storage", [resources.kind, resources.metadata.name])
-	fixed_paths := [{"path": sprintf("%s[0].csi.volumeAttributes.secretProviderClass", [concat(".", volumes_path)]), "value": "YOUR_VALUE"}]
+	fixed_paths := external_secret_fix_paths(volumes, volumes_path)
 
 	msga := {
 		"alertMessage": alert_message,
@@ -33,6 +29,24 @@ deny contains msga if {
 		"alertObject": {"k8sApiObjects": [resources]},
 	}
 }
+
+has_external_secret_class(volumes) if {
+	some volume in volumes
+	name := volume.csi.volumeAttributes.secretProviderClass
+	is_string(name)
+	name != ""
+}
+
+# Never patch an unrelated volume or assume index zero exists. When more
+# than one candidate exists, one configured Secrets Store volume suffices.
+external_secret_fix_paths(volumes, volumes_path) := paths if {
+	indices := {i | volumes[i].csi.driver == "secrets-store.csi.k8s.io"}
+	index := min(indices)
+	paths := [{
+		"path": sprintf("%s[%d].csi.volumeAttributes.secretProviderClass", [concat(".", volumes_path), index]),
+		"value": "YOUR_VALUE",
+	}]
+} else := []
 
 # get_volume_path - get resource volumes paths for {"Deployment","ReplicaSet","DaemonSet","StatefulSet","Job"}
 get_volumes_path(resources) := result if {

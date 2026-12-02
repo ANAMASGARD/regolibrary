@@ -1,0 +1,26 @@
+[
+    {
+        "alertMessage": "Pod: multi-volume is not using external secret storage",
+        "failedPaths": [],
+        "fixPaths": [
+            {
+                "path": "spec.volumes[1].csi.volumeAttributes.secretProviderClass",
+                "value": "YOUR_VALUE"
+            }
+        ],
+        "ruleStatus": "",
+        "packagename": "armo_builtins",
+        "alertScore": 7,
+        "alertObject": {
+            "k8sApiObjects": [
+                {
+                    "kind": "Pod",
+                    "apiVersion": "v1",
+                    "metadata": {
+                        "name": "multi-volume"
+                    }
+                }
+            ]
+        }
+    }
+]
