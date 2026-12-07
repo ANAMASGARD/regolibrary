@@ -1,0 +1,12 @@
+name: Verify Go lint outcomes
+on:
+  push:
+    branches: [test/1052-go-lint-outcomes]
+permissions:
+  contents: read
+jobs:
+  lint:
+    uses: ANAMASGARD/workflows/.github/workflows/go-basic-tests.yaml@a7db53811f4afc57a9e8efebb7cb5bb2ff163499
+    with:
+      GO_VERSION: '1.25.13'
+      REQUIRE_GO_LINT: true
